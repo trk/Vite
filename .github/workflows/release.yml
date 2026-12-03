@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - "Vite.module.php"
-      - ".github/workflows/release.yml"
   workflow_dispatch:
 
 concurrency:
@@ -27,11 +26,17 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+
       - name: Validate PHP syntax and composer.json
         run: |
           find . -name "*.php" -not -path "./vendor/*" -not -path "./node_modules/*" -exec php -l {} +
           if [ -f "composer.json" ]; then
-            composer validate --strict --no-check-publish --no-check-version
+            composer validate --strict --no-check-publish --no-check-version --no-check-lock --no-interaction
           fi
 
       - name: Extract module version
@@ -57,44 +62,58 @@ jobs:
 
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
-      - name: Check if tag exists
-        id: check_tag
+      - name: Check tag and release status
+        id: check_release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${{ steps.get_version.outputs.version }}"
           if git ls-remote --tags origin "refs/tags/$TAG" | grep -q "refs/tags/$TAG"; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "Tag $TAG already exists on remote. Skipping release."
+            echo "tag_exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag $TAG already exists on remote."
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "tag_exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release_exists=true" >> "$GITHUB_OUTPUT"
+            echo "GitHub Release $TAG already exists. Skipping release creation."
+          else
+            echo "release_exists=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Configure Git User
-        if: steps.check_tag.outputs.exists == 'false'
+        if: steps.check_release.outputs.tag_exists == 'false'
         run: |
           git config user.name "${{ github.actor }}"
           git config user.email "${{ github.actor }}@users.noreply.github.com"
 
-      - name: Create Git Tag and GitHub Release
-        if: steps.check_tag.outputs.exists == 'false'
+      - name: Create Git Tag
+        if: steps.check_release.outputs.tag_exists == 'false'
+        run: |
+          TAG="v${{ steps.get_version.outputs.version }}"
+          echo "Generated Tag: $TAG"
+          git tag "$TAG"
+          git push origin "$TAG"
+
+      - name: Create GitHub Release
+        if: steps.check_release.outputs.release_exists == 'false'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${{ steps.get_version.outputs.version }}"
           REPO="${{ github.repository }}"
-          echo "Generated Tag: $TAG"
-
-          git tag "$TAG"
-          git push origin "$TAG"
+          git rev-parse --verify "refs/tags/$TAG" >/dev/null 2>&1 || git fetch origin "refs/tags/$TAG:refs/tags/$TAG"
 
           echo "## What's Changed" > release_notes.md
           echo "" >> release_notes.md
 
-          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          PREV_TAG=$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || echo "")
           if [ -n "$PREV_TAG" ]; then
-            COMMITS=$(git log --format="%H" "${PREV_TAG}..HEAD")
+            COMMITS=$(git log --format="%H" "${PREV_TAG}..${TAG}")
             COMPARE_URL="https://github.com/$REPO/compare/$PREV_TAG...$TAG"
           else
-            COMMITS=$(git log --format="%H" HEAD)
+            COMMITS=$(git log --format="%H" "${TAG}")
             COMPARE_URL="https://github.com/$REPO/commits/$TAG"
           fi
 
@@ -119,6 +138,6 @@ jobs:
 
           REPO_NAME="${REPO#*/}"
           ZIP_FILE="${REPO_NAME}.zip"
-          git archive --format=zip --prefix="${REPO_NAME}/" -o "$ZIP_FILE" HEAD
+          git archive --format=zip --prefix="${REPO_NAME}/" -o "$ZIP_FILE" "$TAG"
 
           gh release create "$TAG" "$ZIP_FILE" -F release_notes.md --title "$TAG"
