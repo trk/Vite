@@ -1,7 +1,32 @@
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.zip binary
+*.pdf binary
+
 /.github export-ignore
 /docs export-ignore
 /tests export-ignore
 /GLOSSARY.md export-ignore
+/vendor export-ignore
+/composer.lock export-ignore
+/phpunit.xml* export-ignore
+/.phpstan.cache export-ignore
+/.phpstan.result.cache export-ignore
+/.phpunit.cache export-ignore
+/.phpunit.result.cache export-ignore
+/test-results export-ignore
+/playwright-report export-ignore
+/release_notes.md export-ignore
+/Vite.zip export-ignore
 /.gitignore export-ignore
 /.gitattributes export-ignore
 .DS_Store export-ignore
