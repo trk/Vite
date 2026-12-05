@@ -1,7 +1,7 @@
 {
   "slug": "vite",
   "title": "Vite",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "icon": "rocket",
   "qualityGate": "v2",
   "sidebar": [
