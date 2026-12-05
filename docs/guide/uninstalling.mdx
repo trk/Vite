@@ -1,0 +1,71 @@
+---
+title: Upgrading & Uninstalling
+description: Safely upgrade trk/processwire-vite or uninstall it cleanly while respecting dependent modules like Inertia.
+---
+
+import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import NextSteps from '../../../components/NextSteps.astro';
+
+`Vite` creates zero database tables, zero custom templates or fields, and zero filesystem caches outside your own Vite build output. Upgrading or removing it is completely non-destructive.
+
+## Upgrading Vite
+
+Always take a database backup (`php vendor/bin/wire db:backup`) before upgrading in production.
+
+<Tabs>
+  <TabItem label="Composer (Recommended)">
+    <Steps>
+    1. Update the package and refresh modules so ProcessWire runs `___upgrade()` automatically:
+
+       ```bash
+       composer update trk/processwire-vite
+       php vendor/bin/wire module:refresh
+       ```
+    </Steps>
+  </TabItem>
+  <TabItem label="ProcessWire Admin">
+    <Steps>
+    1. Open **Setup -> Upgrades** (with `ProcessWireUpgrade`) or navigate to **Modules -> New** and use **Add Module from Directory** (`Vite`), **Add Module from URL**, or **Add Module from Upload** (ZIP archive) to replace the module files.
+    2. Click **Modules -> Refresh** so ProcessWire detects the new version and executes `___upgrade()` automatically.
+    </Steps>
+  </TabItem>
+  <TabItem label="Manual Upload (site/modules/)">
+    <Steps>
+    1. Replace `site/modules/Vite/` with the new release directory.
+    2. Open **Modules -> Refresh** in the ProcessWire Admin (or run `php vendor/bin/wire module:refresh`) so `___upgrade()` executes cleanly.
+    </Steps>
+  </TabItem>
+</Tabs>
+## Uninstalling Vite
+
+<Aside type="caution" title="Check Dependent Modules First">
+  `ProcessWire\Inertia` (and modules built on top of `Inertia`, such as `React`, `Entries`, and domain workspaces) requires `Vite`. Uninstall dependent modules first if you plan to remove `Vite` completely.
+</Aside>
+
+<Steps>
+1. **Remove `vite()` and `$this->wire()->vite` calls** from your `site/templates/` files and any `setting('vite', ...)` entries from `site/config.php`.
+
+2. **Uninstall the module** from **Modules -> Site -> Vite -> Uninstall** or via CLI:
+
+   ```bash
+   php vendor/bin/wire module:uninstall Vite
+   ```
+
+3. **Remove the Composer dependency (optional):**
+
+   ```bash
+   composer remove trk/processwire-vite
+   ```
+</Steps>
+
+## What Uninstalling Leaves Untouched
+
+- Your `site/templates/build/` compiled assets and `vite.config.ts` remain untouched on disk.
+- No ProcessWire pages, templates, fields, or permissions are modified.
+
+<NextSteps
+  items={[
+    { title: 'Introduction', href: '/vite/', description: 'Return to the Vite overview.' },
+    { title: 'PHP API & Troubleshooting', href: '/vite/api-and-troubleshooting/', description: 'Review the complete Vite PHP API reference.' },
+  ]}
+/>

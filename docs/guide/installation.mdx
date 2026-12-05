@@ -1,0 +1,75 @@
+---
+title: Installation & Requirements
+description: Install Vite for ProcessWire via Composer or site/modules, verify requirements, and configure the module settings.
+---
+
+import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+import NextSteps from '../../../components/NextSteps.astro';
+
+## System Requirements
+
+- **PHP:** `8.2` or higher
+- **ProcessWire:** `3.0.210` or higher
+- **First-Party Module Dependencies:** None (`Vite` is a standalone foundational module)
+- **Node.js Toolchain:** Node `20+` and Vite `5+` (or `6+` / `7+`) for compiling frontend assets
+
+## Installing the Module
+
+<Tabs>
+  <TabItem label="Composer (Recommended)">
+    <Steps>
+    1. Require the package from your project root:
+
+       ```bash
+       composer require trk/processwire-vite
+       ```
+
+    2. Refresh and install the module via `processwire-console` (or **Modules -> Refresh** in Admin):
+
+       ```bash
+       php vendor/bin/wire module:refresh
+       php vendor/bin/wire module:install Vite
+       ```
+    </Steps>
+  </TabItem>
+  <TabItem label="ProcessWire Admin (Modules -> New)">
+    <Steps>
+    1. Log in as a superuser and navigate to **Modules -> New**.
+    2. Use **Add Module from Directory** (enter `Vite`), **Add Module from URL**, or **Add Module from Upload** (ZIP archive).
+    3. Click **Modules -> Refresh**, locate `Vite` under the **Site** tab, and click **Install**.
+    </Steps>
+  </TabItem>
+  <TabItem label="Manual Upload (site/modules/)">
+    <Steps>
+    1. Download and extract the release archive into `site/modules/Vite/`.
+    2. Open **Modules -> Refresh** in the ProcessWire admin (or run `php vendor/bin/wire module:refresh`).
+    3. Click **Install** next to `Vite` under **Modules -> Site**.
+    </Steps>
+  </TabItem>
+</Tabs>
+
+Once installed, `Vite` registers `$this->wire()->vite` (and the global `vite()` helper function when `functions.php` is loaded). Open **Modules -> Configure -> Vite** or add a `setting('vite', [...])` array in `site/config.php` to align `rootPath`, `rootUrl`, `buildDirectory`, and `hotFile` with your `vite.config.ts`.
+
+## Default Configuration Values
+
+| Setting | Default | Purpose |
+| --- | --- | --- |
+| `rootPath` | `$config->paths->templates` | Absolute filesystem base directory containing `hotFile` and `buildDirectory`. |
+| `rootUrl` | `$config->urls->templates` | Public base URL prefix corresponding to `rootPath`. |
+| `buildDirectory` | `'build'` | Subdirectory under `rootPath` where Vite writes compiled production assets. |
+| `hotFile` | `'hot'` | Filename (or relative path under `rootPath`) written by the Vite dev server while running. |
+| `manifest` | `'manifest.json'` | Manifest filename checked at `{buildDirectory}/{manifest}` and `{buildDirectory}/.vite/{manifest}`. |
+| `integrity` | `'integrity'` | Manifest key name containing SRI hashes, or `false` to disable SRI output. |
+| `nonce` | `null` | Optional default CSP nonce string applied to emitted `<script>` and `<link>` tags. |
+
+<Aside type="tip" title="Module Autoload Behavior">
+  `Vite` sets `autoload => true` and `singular => true` so the `$vite` API variable and `vite()` helper are immediately available in every template and module without manual `modules->get('Vite')` calls.
+</Aside>
+
+
+<NextSteps
+  items={[
+    { title: '5-Minute Quickstart', href: '/vite/quickstart/', description: 'Connect a Vite 6 config to a ProcessWire template and test HMR + production build.' },
+    { title: 'Configuration, HMR & Multi-Build', href: '/vite/configuration-and-hmr/', description: 'Configure custom paths, React Fast Refresh, and multiple isolated builds.' },
+  ]}
+/>

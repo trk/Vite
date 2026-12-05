@@ -1,0 +1,47 @@
+---
+title: Vite for ProcessWire
+description: Seamless Vite dev server HMR, production manifest resolution, transitive CSS and modulepreload tag generation, SRI integrity hashes, and CSP nonce support for ProcessWire 3.
+---
+
+import { Card, CardGrid, Aside } from '@astrojs/starlight/components';
+import NextSteps from '../../../components/NextSteps.astro';
+
+**Vite** (`trk/processwire-vite`) is the standalone frontend asset integration layer for ProcessWire 3. It connects your templates and modules to the Vite dev server for instant Hot Module Replacement (HMR) in development, and resolves hashed production bundles, transitive CSS imports, and `<link rel="modulepreload">` hints from Vite manifests in production.
+
+## What You Can Build With Vite
+
+<CardGrid>
+  <Card title="Zero-Config Dev HMR" icon="rocket">
+    Automatically detects Vite's `hot` file in development and injects `@vite/client` plus dev server `<script type="module">` tags, with optional React Fast Refresh via `withReactRefresh()`.
+  </Card>
+  <Card title="Recursive Manifest Resolution" icon="document">
+    Reads both Vite 4 (`build/manifest.json`) and Vite 5+ (`build/.vite/manifest.json`) manifests, walking transitive chunk `imports` and `css` arrays with built-in cycle protection.
+  </Card>
+  <Card title="SRI & CSP Nonce Ready" icon="approve-check">
+    Attach Content Security Policy nonces via `useNonce()` and emit Subresource Integrity (`integrity` + `crossorigin`) attributes automatically when your manifest includes integrity hashes.
+  </Card>
+  <Card title="Multi-Build & Per-Page Isolation" icon="setting">
+    Clone immutable instances with `copy()` to serve independent frontend, admin, or companion module builds from separate `buildDirectory` and `hotFile` paths without global state collisions.
+  </Card>
+</CardGrid>
+
+## Requirements at a Glance
+
+| Requirement | Minimum Version | Notes |
+| --- | --- | --- |
+| PHP | `8.2+` | Uses strict types and modern PHP syntax. |
+| ProcessWire | `3.0.210+` | Standalone module with zero first-party module dependencies; exposes `$this->wire()->vite` and the `vite()` helper. |
+| Node.js & Vite | Node `20+`, Vite `5+` / `6+` / `7+` | Any Vite setup that writes a standard manifest and optional `hot` file. |
+| Admin UI | None (Headless Service) | Configured via **Modules -> Configure -> Vite** or `setting('vite', [...])` in `site/config.php`. |
+
+<Aside type="tip" title="Real-World Example Pack Included">
+  Every Vite config and template `<head>` snippet in this guide follows the **Aegean Voyages** (`aegeanvoyages.example`) charter frontend in `site/modules/Vite/examples/real-world/`.
+</Aside>
+
+<NextSteps
+  items={[
+    { title: 'Why Vite?', href: '/vite/why-vite/', description: 'Understand why Vite replaces manual script tags and fragile manifest parsers.' },
+    { title: 'Core Concepts', href: '/vite/core-concepts/', description: 'See how hot mode, manifest traversal, optional @ entries, and cloned instances work.' },
+    { title: '5-Minute Quickstart', href: '/vite/quickstart/', description: 'Wire Vite HMR and production bundles into a ProcessWire template in minutes.' },
+  ]}
+/>

@@ -1,0 +1,38 @@
+{
+  "slug": "vite",
+  "title": "Vite",
+  "version": "1.0.2",
+  "icon": "rocket",
+  "qualityGate": "v2",
+  "sidebar": [
+    {
+      "label": "Overview",
+      "items": [
+        { "label": "Introduction", "slug": "vite" },
+        { "label": "Why Vite?", "slug": "vite/why-vite" },
+        { "label": "Core Concepts", "slug": "vite/core-concepts" }
+      ]
+    },
+    {
+      "label": "Get Started",
+      "items": [
+        { "label": "Installation & Requirements", "slug": "vite/installation" },
+        { "label": "5-Minute Quickstart", "slug": "vite/quickstart" },
+        { "label": "Upgrading & Uninstalling", "slug": "vite/uninstalling" }
+      ]
+    },
+    {
+      "label": "Using Vite",
+      "items": [
+        { "label": "Configuration, HMR & Multi-Build", "slug": "vite/configuration-and-hmr" },
+        { "label": "Security, SRI & CSP Nonces", "slug": "vite/security-sri-and-csp" }
+      ]
+    },
+    {
+      "label": "Developers & Operations",
+      "items": [
+        { "label": "PHP API & Troubleshooting", "slug": "vite/api-and-troubleshooting" }
+      ]
+    }
+  ]
+}
