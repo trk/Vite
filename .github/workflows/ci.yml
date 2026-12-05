@@ -38,4 +38,11 @@ jobs:
         run: |
           if [ -f "composer.json" ]; then
             composer validate --strict --no-check-publish --no-check-version
+            php -r '
+              $c = json_decode((string) file_get_contents("composer.json"), true, 16, JSON_THROW_ON_ERROR);
+              if (array_key_exists("version", $c)) {
+                fwrite(STDERR, "composer.json must not declare a hardcoded version field (managed via .info.php).\n");
+                exit(1);
+              }
+            '
           fi

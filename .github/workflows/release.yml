@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "Vite.module.php"
+      - "*.info.php"
   workflow_dispatch:
 
 concurrency:
@@ -16,7 +16,7 @@ jobs:
   tag_and_release:
     runs-on: ubuntu-latest
     env:
-      VERSION_FILE: "Vite.module.php"
+      MODULE_NAME: "Vite"
     permissions:
       contents: write
       packages: write
@@ -37,26 +37,42 @@ jobs:
           find . -name "*.php" -not -path "./vendor/*" -not -path "./node_modules/*" -exec php -l {} +
           if [ -f "composer.json" ]; then
             composer validate --strict --no-check-publish --no-check-version --no-check-lock --no-interaction
+            php -r '
+              $c = json_decode((string) file_get_contents("composer.json"), true, 16, JSON_THROW_ON_ERROR);
+              if (array_key_exists("version", $c)) {
+                fwrite(STDERR, "composer.json must not declare a hardcoded version field (managed via .info.php).\n");
+                exit(1);
+              }
+            '
           fi
 
       - name: Extract module version
         id: get_version
         run: |
           VERSION=$(php -r '
-            $c = file_get_contents(getenv("VERSION_FILE"));
-            if (!is_string($c) || !preg_match("/[\x27\"].*?version.*?[\x27\"]\s*=>\s*[\x27\"]?([0-9\.]+)[\x27\"]?/", $c, $m)) {
+            $module = (string) getenv("MODULE_NAME");
+            $file = $module . ".info.php";
+            if (!is_file($file)) {
+              fwrite(STDERR, "Missing module info file: {$file}\n");
               exit(1);
             }
-            $v = $m[1];
-            if (is_numeric($v) && !str_contains((string) $v, ".")) {
-              $v = (int) $v;
-              $v = intdiv($v, 100) . "." . (intdiv($v, 10) % 10) . "." . ($v % 10);
+            $c = file_get_contents($file);
+            $v = null;
+            if (is_string($c) && preg_match("/[\x27\"]version[\x27\"]\s*=>\s*[\x27\"]?([0-9\.]+)[\x27\"]?/", $c, $m)) {
+              $v = $m[1];
+            }
+            if ($v === null || $v === "") {
+              exit(1);
+            }
+            if (is_numeric($v) && !str_contains($v, ".")) {
+              $n = (int) $v;
+              $v = intdiv($n, 100) . "." . (intdiv($n, 10) % 10) . "." . ($n % 10);
             }
             echo $v;
           ')
 
           if [ -z "$VERSION" ]; then
-            echo "::error::Could not find the version number in ${{ env.VERSION_FILE }}"
+            echo "::error::Could not find the version number in ${{ env.MODULE_NAME }}.info.php"
             exit 1
           fi
 
