@@ -1,5 +1,7 @@
 # ProcessWire Vite Module — Laravel Vite Plugin Adapter
 
+> **Documentation:** [docs.totoglu.com/vite/](https://docs.totoglu.com/vite/)
+
 Integrates the official `laravel-vite-plugin` with ProcessWire CMS/CMF so you
 can compile, version and hot-reload your front-end assets (CSS, JavaScript,
 TypeScript, React/Vue, static images and fonts) directly from your templates.
