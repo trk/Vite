@@ -16,7 +16,7 @@ import NextSteps from '../../../components/NextSteps.astro';
 ## Installing the Module
 
 <Tabs>
-  <TabItem label="Composer (Recommended)">
+  <TabItem label="Composer">
     <Steps>
     1. Require the package from your project root:
 
@@ -32,14 +32,14 @@ import NextSteps from '../../../components/NextSteps.astro';
        ```
     </Steps>
   </TabItem>
-  <TabItem label="ProcessWire Admin (Modules -> New)">
+  <TabItem label="Admin">
     <Steps>
     1. Log in as a superuser and navigate to **Modules -> New**.
     2. Use **Add Module from Directory** (enter `Vite`), **Add Module from URL**, or **Add Module from Upload** (ZIP archive).
     3. Click **Modules -> Refresh**, locate `Vite` under the **Site** tab, and click **Install**.
     </Steps>
   </TabItem>
-  <TabItem label="Manual Upload (site/modules/)">
+  <TabItem label="Manual">
     <Steps>
     1. Download and extract the release archive into `site/modules/Vite/`.
     2. Open **Modules -> Refresh** in the ProcessWire admin (or run `php vendor/bin/wire module:refresh`).

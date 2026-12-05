@@ -13,7 +13,7 @@ import NextSteps from '../../../components/NextSteps.astro';
 Always take a database backup (`php vendor/bin/wire db:backup`) before upgrading in production.
 
 <Tabs>
-  <TabItem label="Composer (Recommended)">
+  <TabItem label="Composer">
     <Steps>
     1. Update the package and refresh modules so ProcessWire runs `___upgrade()` automatically:
 
@@ -23,13 +23,13 @@ Always take a database backup (`php vendor/bin/wire db:backup`) before upgrading
        ```
     </Steps>
   </TabItem>
-  <TabItem label="ProcessWire Admin">
+  <TabItem label="Admin">
     <Steps>
     1. Open **Setup -> Upgrades** (with `ProcessWireUpgrade`) or navigate to **Modules -> New** and use **Add Module from Directory** (`Vite`), **Add Module from URL**, or **Add Module from Upload** (ZIP archive) to replace the module files.
     2. Click **Modules -> Refresh** so ProcessWire detects the new version and executes `___upgrade()` automatically.
     </Steps>
   </TabItem>
-  <TabItem label="Manual Upload (site/modules/)">
+  <TabItem label="Manual">
     <Steps>
     1. Replace `site/modules/Vite/` with the new release directory.
     2. Open **Modules -> Refresh** in the ProcessWire Admin (or run `php vendor/bin/wire module:refresh`) so `___upgrade()` executes cleanly.
