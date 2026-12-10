@@ -23,7 +23,7 @@ header(sprintf(
 	$cspNonce
 ));
 
-$vite = $this->wire()->vite->copy()->useNonce($cspNonce);
+$vite = \Totoglu\Vite\Vite::copy()->useNonce($cspNonce);
 
 echo $vite->withEntries([
 	'resources/css/app.css',
@@ -62,7 +62,7 @@ $vite->useIntegrity(false);
 | --- | --- |
 | `.gitignore` the `hot` file | Ensure `site/templates/hot` (and any custom `hotFile`) is never committed or deployed to staging/production. |
 | Lock down `rootPath` | Point `rootPath` strictly to a directory containing only your build artifacts and manifest. |
-| Escape dynamic attributes | `Vite` escapes all attribute values with `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`, but avoid passing untrusted visitor input into `useScriptTagAttributes()` or entry names. |
+| Escape dynamic attributes | `Vite` escapes all attribute keys and values with ProcessWire's `$sanitizer->entities()` and drops malformed attribute names, but avoid passing untrusted visitor input into `useScriptTagAttributes()` or entry names. |
 | Combine SRI + immutable cache headers | Serve `/site/templates/build/assets/*` with `Cache-Control: public, max-age=31536000, immutable` alongside SRI hashes. |
 
 <Aside type="caution" title="Hot Mode & Strict CSP">

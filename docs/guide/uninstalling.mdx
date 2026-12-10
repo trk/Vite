@@ -1,6 +1,6 @@
 ---
 title: Upgrading & Uninstalling
-description: Safely upgrade trk/processwire-vite or uninstall it cleanly while respecting dependent modules like Inertia.
+description: Safely upgrade trk/processwire-vite or uninstall it cleanly while respecting any modules that depend on Vite.
 ---
 
 import { Steps, Aside, Tabs, TabItem } from '@astrojs/starlight/components';
@@ -39,7 +39,7 @@ Always take a database backup (`php vendor/bin/wire db:backup`) before upgrading
 ## Uninstalling Vite
 
 <Aside type="caution" title="Check Dependent Modules First">
-  `ProcessWire\Inertia` (and modules built on top of `Inertia`, such as `React`, `Entries`, and domain workspaces) requires `Vite`. Uninstall dependent modules first if you plan to remove `Vite` completely.
+  If other installed modules declare `Vite` in their `requires` list, uninstall those dependent modules first before removing `Vite`.
 </Aside>
 
 <Steps>

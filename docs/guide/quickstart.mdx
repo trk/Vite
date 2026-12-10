@@ -97,7 +97,7 @@ This quickstart wires the **Aegean Voyages** (`aegeanvoyages.example`) charter f
 </Steps>
 
 <Aside type="tip" title="Checking Hot Mode in PHP">
-  Use `$this->wire()->vite->isRunningHot()` whenever you want to inspect whether the current request is served by the Vite dev server or production manifest.
+  Use `vite()->isRunningHot()` (or `\Totoglu\Vite\Vite::instance()->isRunningHot()`) whenever you want to inspect whether the current request is served by the Vite dev server or production manifest.
 </Aside>
 
 <NextSteps

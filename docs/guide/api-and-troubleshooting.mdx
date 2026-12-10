@@ -6,7 +6,7 @@ description: Complete method reference for ProcessWire\Vite, Totoglu\Vite\Vite, 
 import { Aside } from '@astrojs/starlight/components';
 import NextSteps from '../../../components/NextSteps.astro';
 
-`Vite` exposes `$this->wire()->vite` (an instance of `ProcessWire\Vite` delegating to `Totoglu\Vite\Vite`) and the global template helper `vite($entries = null)`.
+`Vite` registers `$this->wire()->vite` (the `ProcessWire\Vite` `ConfigurableModule` holding persisted settings) alongside the `Totoglu\Vite\Vite` runtime service and the global template helper `vite($entries = null)`.
 
 ## Public Method Reference
 
@@ -38,7 +38,7 @@ import NextSteps from '../../../components/NextSteps.astro';
 | `useScriptTagAttributes(array\|callable $attributes)` | Adds custom attributes to emitted `<script>` tags. |
 | `useStyleTagAttributes(array\|callable $attributes)` | Adds custom attributes to emitted `<link rel="stylesheet">` tags. |
 | `usePreloadTagAttributes(array\|callable $attributes)` | Adds custom attributes to emitted `<link rel="modulepreload">` tags. |
-| `normalizeConfigValue(mixed $value)` | Normalizes empty strings and raw config values cleanly when merging module settings. |
+| `normalizeConfigValue(string $key, mixed $value, mixed $fallback = null)` | Normalizes empty strings, callables, and raw config values cleanly when merging module settings. |
 
 <Aside type="note" title="CLI Commands, Permissions & Hooks">
   `Vite` is a pure runtime service with zero custom CLI commands, zero custom RBAC permissions, and zero ProcessWire hooks. All configuration is handled through module settings, `setting('vite')`, or the fluent PHP API above.

@@ -29,8 +29,7 @@ setting('vite', [
 Every configuration option has a matching fluent setter on `Totoglu\Vite\Vite`:
 
 ```php
-$tags = $this->wire()->vite
-	->copy()
+$tags = \Totoglu\Vite\Vite::copy()
 	->useRootPath($this->wire()->config->paths->templates)
 	->useRootUrl($this->wire()->config->urls->templates)
 	->useBuildDirectory('dist/charter')
@@ -60,7 +59,7 @@ echo vite()
 Need the hashed URL for an image, font, or SVG referenced inside a PHP template (such as an Open Graph image or favicon)?
 
 ```php
-$heroUrl = $this->wire()->vite->asset('resources/images/aegean-gulet-hero.webp');
+$heroUrl = vite()->asset('resources/images/aegean-gulet-hero.webp');
 ```
 
 - In **hot mode**, `asset()` returns `{devServerOrigin}/{entry}`.
@@ -72,8 +71,7 @@ $heroUrl = $this->wire()->vite->asset('resources/images/aegean-gulet-hero.webp')
 Use `useScriptTagAttributes()`, `useStyleTagAttributes()`, and `usePreloadTagAttributes()` with either a static associative array or a callback `(string $src, string $url, ?array $chunk, ?array $manifest): array`:
 
 ```php
-$headTags = $this->wire()->vite
-	->copy()
+$headTags = \Totoglu\Vite\Vite::copy()
 	->useScriptTagAttributes([
 		'data-turbo-track' => 'reload',
 		'defer' => true,
@@ -92,8 +90,7 @@ $headTags = $this->wire()->vite
 ProcessWire projects often combine a site frontend build with one or more companion module builds. Always call `copy()` so each build keeps its own `rootPath`, `rootUrl`, `buildDirectory`, and `hotFile`:
 
 ```php
-$moduleAssets = $this->wire()->vite
-	->copy()
+$moduleAssets = \Totoglu\Vite\Vite::copy()
 	->useRootPath(__DIR__)
 	->useRootUrl($this->wire()->config->urls->siteModules . 'MyModule/')
 	->useBuildDirectory('dist')
@@ -102,7 +99,7 @@ $moduleAssets = $this->wire()->vite
 ```
 
 <Aside type="note" title="Flushing Cached State">
-  In long-running tests or CLI scripts, call `$this->wire()->vite->flush(true)` to clear queued entries, preloaded assets, and in-memory manifest caches.
+  In long-running tests or CLI scripts, call `\Totoglu\Vite\Vite::flush(true)` to reset the singleton and clear in-memory manifest caches.
 </Aside>
 
 <NextSteps

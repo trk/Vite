@@ -58,7 +58,7 @@ If `templates/yacht.ts` exists, it is loaded; if `templates/basic-page.ts` does 
 
 ## 5. Immutable Clones via `copy()`
 
-Calling `$this->wire()->vite->copy()` (or `vite()->copy()`) returns a fresh `Totoglu\Vite\Vite` instance seeded with the current configuration. Use `copy()` whenever you customize `useBuildDirectory()`, `useHotFile()`, `useNonce()`, or tag attributes for a secondary build so you never mutate the shared singleton.
+Calling `\Totoglu\Vite\Vite::copy()` (or `vite()->copy()`) returns a fresh `Totoglu\Vite\Vite` instance seeded with the current configuration. Use `copy()` whenever you customize `useBuildDirectory()`, `useHotFile()`, `useNonce()`, or tag attributes for a secondary build so you never mutate the shared singleton.
 
 <Aside type="caution" title="Never Commit the hot File">
   Add your `hot` file path (for example `site/templates/hot` or `public/hot`) to `.gitignore`. If a `hot` file is deployed to production, `Vite` will attempt to load scripts from `http://localhost:5173`.
