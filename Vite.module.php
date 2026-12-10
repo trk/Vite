@@ -42,6 +42,19 @@ class Vite extends WireData implements Module, ConfigurableModule
 		$this->wire('vite', $this);
 	}
 
+	public function init(): void
+	{
+		$this->wire()->addHookBefore('Modules::saveConfig', function (HookEvent $event): void {
+			$target = $event->arguments(0);
+			$targetName = $target instanceof Wire
+				? $target->className()
+				: (is_object($target) ? wireClassName($target::class, false) : wireClassName((string) $target, false));
+			if ($targetName === 'Vite' && (bool) $event->wire()->config->demo) {
+				throw new WirePermissionException($this->_('Changes cannot be saved in demo mode.'));
+			}
+		});
+	}
+
 	/**
 	 * Default module configuration values.
 	 *
@@ -121,6 +134,10 @@ class Vite extends WireData implements Module, ConfigurableModule
 
 		/** @var \SplFileInfo $fileInfo */
 		foreach ($iterator as $fileInfo) {
+			if ($fileInfo->isLink()) {
+				continue;
+			}
+
 			$sourcePath = $fileInfo->getPathname();
 			$relPath = str_replace('\\', '/', substr($sourcePath, $prefixLength));
 			$destPath = $templatesDir . '/' . ltrim($relPath, '/');

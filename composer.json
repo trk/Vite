@@ -1,6 +1,6 @@
 {
   "name": "trk/processwire-vite",
-  "description": "Vite adapter for ProcessWire",
+  "description": "Integrates Vite with ProcessWire for modern frontend asset bundling, Hot Module Replacement (HMR), Subresource Integrity (SRI), CSP nonces, and production manifest resolution.",
   "type": "pw-module",
   "keywords": [
     "processwire",
@@ -16,6 +16,14 @@
       "homepage": "https://totoglu.com/"
     }
   ],
+  "autoload": {
+    "psr-4": {
+      "Totoglu\\Vite\\": "src/"
+    },
+    "files": [
+      "functions.php"
+    ]
+  },
   "require": {
     "php": ">=8.3",
     "hari/pw-module": "~1.0"

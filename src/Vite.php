@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Totoglu\Vite;
 
+use JsonException;
+use ProcessWire\ProcessWire;
 use Stringable;
 use ProcessWire\Wire;
 use ProcessWire\WireException;
@@ -18,9 +20,20 @@ use function ProcessWire\setting;
  * @link      https://totoglu.com
  * @copyright 2026 Iskender TOTOGLU
  * @license   https://opensource.org/licenses/MIT
+ * @phpstan-consistent-constructor
  */
 class Vite extends Wire implements Stringable
 {
+	/**
+	 * Maximum allowed byte size for a Vite manifest file (16 MiB).
+	 */
+	private const int MAX_MANIFEST_BYTES = 16_777_216;
+
+	/**
+	 * Maximum allowed byte size for a Vite HMR hot file (4 KiB).
+	 */
+	private const int MAX_HOT_FILE_BYTES = 4096;
+
 	/**
 	 * The Vite Module instance.
 	 */
@@ -115,16 +128,12 @@ class Vite extends Wire implements Stringable
 	{
 		parent::__construct();
 
-		$wiredModule = $module ?? $this->wire()->vite;
+		$wiredModule = $module ?? $this->wire()->fuel('vite');
 		$this->module = $wiredModule instanceof \ProcessWire\Vite ? $wiredModule : null;
 
 		$config = $this->wire()->config;
-		$this->rootPath = is_object($config) && isset($config->paths->templates)
-			? (string) $config->paths->templates
-			: '';
-		$this->rootUrl = is_object($config) && isset($config->urls->templates)
-			? (string) $config->urls->templates
-			: '/';
+		$this->rootPath = (string) ($config->paths->templates ?? '');
+		$this->rootUrl = (string) ($config->urls->templates ?? '/');
 
 		$this->applyGlobalSettings();
 	}
@@ -148,6 +157,40 @@ class Vite extends Wire implements Stringable
 	}
 
 	/**
+	 * Assign a normalized value to a known configuration property.
+	 */
+	protected function assignOption(string $key, mixed $value): void
+	{
+		match ($key) {
+			'rootPath' => $this->rootPath = is_string($value) ? $value : $this->rootPath,
+			'rootUrl' => $this->rootUrl = is_string($value) ? $value : $this->rootUrl,
+			'buildDirectory' => $this->buildDirectory = is_string($value) ? $value : $this->buildDirectory,
+			'hotFile' => $this->hotFile = is_string($value) ? $value : null,
+			'integrity' => $this->integrity = is_string($value) || $value === false ? $value : $this->integrity,
+			'manifest' => $this->manifest = is_string($value) ? $value : $this->manifest,
+			'nonce' => $this->nonce = is_string($value) ? $value : null,
+			default => null,
+		};
+	}
+
+	/**
+	 * Read the current value of a known configuration property.
+	 */
+	protected function readOption(string $key): string|false|null
+	{
+		return match ($key) {
+			'rootPath' => $this->rootPath,
+			'rootUrl' => $this->rootUrl,
+			'buildDirectory' => $this->buildDirectory,
+			'hotFile' => $this->hotFile,
+			'integrity' => $this->integrity,
+			'manifest' => $this->manifest,
+			'nonce' => $this->nonce,
+			default => null,
+		};
+	}
+
+	/**
 	 * Normalize and apply an associative map of configuration options onto this instance.
 	 *
 	 * @param array<string, mixed> $options
@@ -156,7 +199,10 @@ class Vite extends Wire implements Stringable
 	{
 		foreach (['rootPath', 'rootUrl', 'buildDirectory', 'hotFile', 'integrity', 'manifest', 'nonce'] as $settingKey) {
 			if (array_key_exists($settingKey, $options) && !isset($this->overriddenKeys[$settingKey])) {
-				$this->{$settingKey} = self::normalizeConfigValue($settingKey, $options[$settingKey], $this->{$settingKey});
+				$this->assignOption(
+					$settingKey,
+					self::normalizeConfigValue($settingKey, $options[$settingKey], $this->readOption($settingKey))
+				);
 			}
 		}
 	}
@@ -336,7 +382,12 @@ class Vite extends Wire implements Stringable
 	public static function instance(): static
 	{
 		if (static::$instance === null || !static::$instance instanceof static) {
-			static::$instance = new static();
+			$instance = new static();
+			$pw = ProcessWire::getCurrentInstance();
+			if ($pw !== null) {
+				$pw->wire($instance);
+			}
+			static::$instance = $instance;
 		}
 
 		return static::$instance;
@@ -366,7 +417,7 @@ class Vite extends Wire implements Stringable
 	 * Get the chunk for the given entry point / asset.
 	 *
 	 * @param array<string, mixed> $manifest
-	 * @return array<string, mixed>
+	 * @return array{file: string}&array<string, mixed>
 	 * @throws WireException
 	 */
 	protected function chunk(array $manifest, string $file): array
@@ -388,11 +439,37 @@ class Vite extends Wire implements Stringable
 	}
 
 	/**
-	 * Check if a source file exists under rootPath.
+	 * Determine whether a relative path contains NUL bytes or parent directory traversal segments.
+	 */
+	protected function hasPathTraversal(string $relativePath): bool
+	{
+		return str_contains($relativePath, "\0")
+			|| preg_match('#(?:^|[\\\\/])\.\.(?:[\\\\/]|$)#', $relativePath) === 1;
+	}
+
+	/**
+	 * Check if a source file exists under rootPath without escaping the root directory or following symlinks.
 	 */
 	protected function exists(string $file): bool
 	{
-		return is_file($this->path($file));
+		if ($file === '' || $this->hasPathTraversal($file)) {
+			return false;
+		}
+
+		$candidate = $this->path($file);
+		if (is_link($candidate) || !is_file($candidate)) {
+			return false;
+		}
+
+		$realRoot = realpath($this->rootPath);
+		$realCandidate = realpath($candidate);
+		if ($realRoot === false || $realCandidate === false) {
+			return false;
+		}
+
+		$rootPrefix = rtrim($realRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+
+		return str_starts_with($realCandidate, $rootPrefix);
 	}
 
 	/**
@@ -406,22 +483,27 @@ class Vite extends Wire implements Stringable
 		$path = $this->manifestPath($buildDirectory);
 
 		if (!isset(static::$manifests[$path])) {
-			if (!is_file($path)) {
+			if (!is_file($path) || !is_readable($path)) {
 				throw new WireException("Vite manifest not found at: {$path}");
 			}
 
-			$contents = file_get_contents($path);
-			if ($contents === false) {
+			$contents = $this->wire()->files->fileGetContents($path, 0, self::MAX_MANIFEST_BYTES + 1);
+			if (!is_string($contents)) {
 				throw new WireException("Vite manifest is not readable at: {$path}");
 			}
 
-			$manifest = json_decode($contents, true);
-			if (json_last_error() !== JSON_ERROR_NONE) {
+			if (strlen($contents) > self::MAX_MANIFEST_BYTES) {
+				throw new WireException("Vite manifest at {$path} exceeds maximum allowed size.");
+			}
+
+			try {
+				$manifest = json_decode($contents, true, 64, JSON_THROW_ON_ERROR);
+			} catch (JsonException $e) {
 				throw new WireException(sprintf(
 					'Vite manifest at %s contains invalid JSON: %s',
 					$path,
-					json_last_error_msg()
-				));
+					$e->getMessage()
+				), 0, $e);
 			}
 
 			if (!is_array($manifest)) {
@@ -436,9 +518,15 @@ class Vite extends Wire implements Stringable
 
 	/**
 	 * Get the path to the manifest file for the given build directory.
+	 *
+	 * @throws WireException
 	 */
 	protected function manifestPath(string $buildDirectory): string
 	{
+		if ($this->hasPathTraversal($buildDirectory) || $this->hasPathTraversal($this->manifest)) {
+			throw new WireException('Invalid Vite build directory or manifest path.');
+		}
+
 		$path = $this->path($buildDirectory . '/' . $this->manifest);
 
 		if (!is_file($path)) {
@@ -730,12 +818,22 @@ class Vite extends Wire implements Stringable
 			throw new WireException("Vite hot file is missing or unreadable at: {$hotPath}");
 		}
 
-		$hotUrl = file_get_contents($hotPath);
-		if ($hotUrl === false || trim($hotUrl) === '') {
-			throw new WireException("Vite hot file at {$hotPath} is empty or could not be read.");
+		$hotUrl = $this->wire()->files->fileGetContents($hotPath, 0, self::MAX_HOT_FILE_BYTES + 1);
+		if (!is_string($hotUrl) || strlen($hotUrl) > self::MAX_HOT_FILE_BYTES) {
+			throw new WireException("Vite hot file at {$hotPath} is unreadable or exceeds maximum size.");
 		}
 
-		return rtrim(trim($hotUrl), '/') . '/' . ltrim($asset, '/');
+		$trimmedUrl = trim($hotUrl);
+		if (
+			$trimmedUrl === ''
+			|| preg_match('/[\s\'"<>\\\\]/', $trimmedUrl) === 1
+			|| filter_var($trimmedUrl, FILTER_VALIDATE_URL) === false
+			|| !in_array(strtolower((string) parse_url($trimmedUrl, PHP_URL_SCHEME)), ['http', 'https'], true)
+		) {
+			throw new WireException("Vite hot file at {$hotPath} does not contain a valid HTTP(S) URL.");
+		}
+
+		return rtrim($trimmedUrl, '/') . '/' . ltrim($asset, '/');
 	}
 
 	/**
@@ -774,7 +872,7 @@ class Vite extends Wire implements Stringable
 
 			$cssKey = (string) array_key_first($matchingChunks);
 			/** @var array<string, mixed> $cssChunk */
-			$cssChunk = current($matchingChunks);
+			$cssChunk = $matchingChunks[$cssKey];
 			$file = (string) $cssChunk['file'];
 
 			$args = [
@@ -839,7 +937,7 @@ class Vite extends Wire implements Stringable
 	 */
 	protected function setOverride(string $key, mixed $value): static
 	{
-		$this->{$key} = $value;
+		$this->assignOption($key, $value);
 		$this->overriddenKeys[$key] = true;
 
 		return $this;
@@ -956,25 +1054,34 @@ class Vite extends Wire implements Stringable
 	 */
 	protected function getAttributes(array $attributes): string
 	{
+		$sanitizer = $this->wire()->sanitizer;
 		$attrs = [];
+
 		foreach ($attributes as $key => $value) {
 			if ($value === null || $value === false) {
 				continue;
 			}
 
+			$attrKey = (string) $key;
+			if ($attrKey === '' || preg_match('/[\s\x00-\x1F\x7F"\'>\/=`]/', $attrKey) === 1) {
+				continue;
+			}
+
+			$escapedKey = $sanitizer->entities($attrKey, ENT_QUOTES | ENT_SUBSTITUTE);
+
 			if ($value === true) {
-				$attrs[] = htmlspecialchars((string) $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+				$attrs[] = $escapedKey;
 				continue;
 			}
 
 			if (!is_string($value)) {
-				$value = (string) $value;
+				$value = is_scalar($value) || $value instanceof Stringable ? (string) $value : '';
 			}
 
 			$attrs[] = sprintf(
 				'%1$s="%2$s"',
-				htmlspecialchars((string) $key, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
-				htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')
+				$escapedKey,
+				$sanitizer->entities($value, ENT_QUOTES | ENT_SUBSTITUTE)
 			);
 		}
 
@@ -1021,7 +1128,9 @@ class Vite extends Wire implements Stringable
 		try {
 			return $this->__invoke($entries);
 		} catch (\Throwable $e) {
-			$this->wire()->log->error('Vite __toString exception: ' . $e->getMessage());
+			if (!(bool) $this->wire()->config->demo) {
+				$this->wire()->log->error('Vite __toString exception: ' . $e->getMessage());
+			}
 			return '';
 		}
 	}

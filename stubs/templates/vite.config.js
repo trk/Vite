@@ -1,5 +1,5 @@
 import { defineConfig, loadEnv } from "vite";
-import laravel from "laravel-vite-plugin";
+import vitePlugin from "laravel-vite-plugin";
 import path from "path";
 
 export default defineConfig(({ command, mode }) => {
@@ -23,7 +23,7 @@ export default defineConfig(({ command, mode }) => {
 				}
 			: {}),
 		plugins: [
-			laravel({
+			vitePlugin({
 				input: ["assets/css/app.css", "assets/js/app.js"],
 				refresh: ["./**/*.php", "../classes/**/*.php"],
 				publicDirectory: "./",

@@ -101,7 +101,7 @@ class ViteConfig extends ModuleConfig
 		$field = $modules->get('InputfieldText');
 		$field->attr('name', 'integrity');
 		$field->label = $this->_('Integrity Manifest Key');
-		$field->description = $this->_('Manifest key that holds the SRI hash. Standard Vite/Laravel builds use "integrity".');
+		$field->description = $this->_('Manifest key that holds the SRI hash. Standard Vite builds use "integrity".');
 		$field->attr('value', is_string($currentIntegrity) ? $currentIntegrity : 'integrity');
 		$field->showIf('integrityToggle=enabled');
 		$wrapper->add($field);
