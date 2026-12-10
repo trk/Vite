@@ -7,7 +7,7 @@ namespace ProcessWire;
 return [
 	'title' => 'Vite',
 	'summary' => 'Integrates Vite with ProcessWire for modern frontend asset bundling, Hot Module Replacement (HMR), Subresource Integrity (SRI), CSP nonces, and production manifest resolution.',
-	'version' => 103,
+	'version' => 104,
 	'href' => 'https://github.com/trk/processwire-vite',
 	'icon' => 'code',
 	'singular' => true,
