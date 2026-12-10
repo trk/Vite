@@ -258,3 +258,85 @@ it('throws WireException when required entry or manifest is missing', function (
 	expect(fn(): string => $instance('templates/assets/js/missing.js'))
 		->toThrow(WireException::class, 'Vite manifest not found');
 });
+
+it('blocks path traversal and symlinks in optional @ entries, buildDirectory, and manifest', function (): void {
+	$outsideFile = sys_get_temp_dir() . '/pw-vite-outside-' . uniqid('', true) . '.js';
+	file_put_contents($outsideFile, '// outside');
+	$symlinkPath = $this->tempDir . '/templates/assets/js/linked.js';
+	symlink($outsideFile, $symlinkPath);
+
+	try {
+		file_put_contents(
+			$this->tempDir . '/build/manifest.json',
+			json_encode(['templates/assets/js/app.js' => ['file' => 'assets/app.js']], JSON_THROW_ON_ERROR)
+		);
+
+		setting('vite', [
+			'rootPath' => $this->tempDir,
+			'hotFile' => '',
+		]);
+
+		$instance = new Vite();
+
+		expect($instance(['@../' . basename($outsideFile), '@templates/assets/js/linked.js']))->toBe('')
+			->and(fn(): string => $instance('templates/assets/js/app.js', '../escape'))
+			->toThrow(WireException::class, 'Invalid Vite build directory or manifest path.')
+			->and(fn(): string => $instance->useManifest('../manifest.json')('templates/assets/js/app.js'))
+			->toThrow(WireException::class, 'Invalid Vite build directory or manifest path.');
+	} finally {
+		@unlink($symlinkPath);
+		@unlink($outsideFile);
+	}
+});
+
+it('rejects non-HTTP(S) and script-breakout URLs in hot files', function (): void {
+	$hotFile = $this->tempDir . '/hot';
+
+	setting('vite', [
+		'rootPath' => $this->tempDir,
+		'hotFile' => $hotFile,
+	]);
+
+	$instance = new Vite();
+
+	file_put_contents($hotFile, 'javascript:alert(1)');
+	expect(fn(): string => $instance->hotAsset('app.js'))
+		->toThrow(WireException::class, 'does not contain a valid HTTP(S) URL');
+
+	file_put_contents($hotFile, "http://localhost:5173';alert(1)//");
+	expect(fn(): string => $instance->reactRefresh())
+		->toThrow(WireException::class, 'does not contain a valid HTTP(S) URL');
+});
+
+it('escapes attribute values with ProcessWire sanitizer and drops malformed attribute names', function (): void {
+	$manifest = [
+		'templates/assets/js/app.js' => [
+			'file' => 'assets/app-123.js',
+			'isEntry' => true,
+		],
+	];
+
+	file_put_contents(
+		$this->tempDir . '/build/manifest.json',
+		json_encode($manifest, JSON_THROW_ON_ERROR)
+	);
+
+	setting('vite', [
+		'rootPath' => $this->tempDir,
+		'rootUrl' => '/site/templates/',
+		'hotFile' => '',
+		'integrity' => false,
+	]);
+
+	$instance = (new Vite())->useScriptTagAttributes([
+		'data-safe' => 'a"b<c>',
+		'bad onclick=alert(1)' => 'x',
+		'' => 'empty',
+	]);
+
+	$html = $instance('templates/assets/js/app.js');
+
+	expect($html)
+		->toContain('data-safe="a&quot;b&lt;c&gt;"')
+		->not->toContain('onclick=alert(1)');
+});

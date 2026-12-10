@@ -1,0 +1,12 @@
+parameters:
+	level: 8
+	phpVersion: 80300
+	bootstrapFiles:
+		- tests/phpstan-bootstrap.php
+	paths:
+		- Vite.info.php
+		- Vite.module.php
+		- ViteConfig.php
+		- functions.php
+		- src
+	treatPhpDocTypesAsCertain: false
